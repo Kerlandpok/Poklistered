@@ -1,0 +1,101 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./prize.svg"><link rel="apple-touch-icon" href="../icon-192.png"><meta name="theme-color" content="#090f10"><title>Prizepool · Poklistered</title>
+<style>
+*{box-sizing:border-box}body{background:#090f10;color:#faf7ed;font:16px system-ui;margin:auto;padding:22px 16px;max-width:510px;color-scheme:dark}header,li{display:flex;align-items:center;justify-content:space-between}header{color:#f5cf7a;font-weight:750}small,p,label{color:#bacbc6;font-size:14px;font-weight:450}section{margin:22px 0;padding:20px;background:linear-gradient(115deg,#145545,#10231f);border:1px solid #396758;border-radius:20px}h1{font-size:13px;text-transform:uppercase;letter-spacing:2px;margin:0}output{color:#ffdc88;font-size:clamp(24px,8vw,40px);font-weight:750;overflow-wrap:anywhere}form{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{min-width:0}input,select{width:100%;margin-top:6px;border:1px solid #364540;border-radius:12px;padding:12px;background:#141e1d;color:white;font:600 18px system-ui}label:last-child{grid-column:span 2}h2{font-size:19px;margin:24px 0 6px}ol{margin:0;padding:0}li{padding:13px 0;border-bottom:1px solid #273433;gap:8px}li:first-child{color:#f6cf73}b{font-size:19px}p{line-height:1.55}
+</style>
+<header><span>♠ Prizepool</span><small id="state">Préparation…</small></header><div id="setup"><button id="install" hidden style="background:#ffdc88;color:#13251d;font:600 16px system-ui;border:none;border-radius:12px;width:100%;padding:12px;margin-top:16px">Installer Prizepool</button><details style="margin-top:14px;color:#bacbc6;font-size:14px"><summary>Installer sur ce téléphone</summary><p>Android · Dans Chrome, ouvre le menu ⋮ puis « Ajouter à l’écran d’accueil » et « Installer ».</p><p>iPhone · Dans Safari, touche Partager puis « Sur l’écran d’accueil ».</p><p>Attends que « Prêt hors ligne » apparaisse avant de couper Internet.</p></details></div>
+<section><h1>Prizepool</h1><output id="total">—</output></section>
+<form onsubmit="return false"><label>Joueurs<input id="count" inputmode="numeric" value="20" maxlength="6"></label><label>Buy-in (€)<input id="price" inputmode="decimal" value="10" maxlength="9"></label><label>Places payées<select id="places"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label></form>
+<h2>Répartition des gains</h2><noscript>Ouvre ce fichier dans un navigateur avec JavaScript activé.</noscript><ol id="rows" aria-live="polite"></ol><p id="note"></p>
+<script>
+const round=n=>Math.round(n*100)/100;
+function distribute(paidCount,requested,pool,buyin){
+    const places=Math.min(6,Math.max(1,requested),Math.max(1,paidCount));
+    if(pool<=0) return [];
+    if(places===1) return [{place:1,amount:round(pool)}];
+
+    const weights={
+      2:[60,40],
+      3:[2,1],
+      4:[50,30,20],
+      5:[40,30,20,10],
+      6:[35,25,20,15,5]
+    }[places];
+    const lastRefund=places>=3?Math.min(buyin,pool):0;
+    const amountToShare=round(pool-lastRefund);
+    const weightSum=weights.reduce((sum,value)=>sum+value,0);
+    const raw=weights.map(weight=>amountToShare*weight/weightSum);
+    const rounded=raw.map(value=>Math.round(value/10)*10);
+
+    // Corrige les arrondis de 10 € sans modifier le montant total distribué.
+    let difference=round(amountToShare-rounded.reduce((sum,value)=>sum+value,0));
+    while(Math.abs(difference)>=9.999){
+      if(difference>0){
+        let best=0;
+        for(let i=1;i<rounded.length;i++){
+          if(raw[i]-rounded[i]>raw[best]-rounded[best])best=i;
+        }
+        rounded[best]+=10;
+        difference=round(difference-10);
+      }else{
+        let best=-1;
+        for(let i=0;i<rounded.length;i++){
+          if(rounded[i]>=10 && (best<0 || rounded[i]-raw[i]>rounded[best]-raw[best]))best=i;
+        }
+        if(best<0)break;
+        rounded[best]-=10;
+        difference=round(difference+10);
+      }
+    }
+    if(Math.abs(difference)>0.001)rounded[0]=round(rounded[0]+difference);
+
+    const result=rounded.map((amount,index)=>({place:index+1,amount:round(amount)}));
+    if(places>=3){
+      const previous=result[result.length-1];
+      const last={place:places,amount:round(lastRefund)};
+      if(previous.amount<last.amount){
+        const needed=round(last.amount-previous.amount);
+        const donor=result[0];
+        const transferable=Math.min(needed,Math.max(0,donor.amount-last.amount));
+        donor.amount=round(donor.amount-transferable);
+        previous.amount=round(previous.amount+transferable);
+      }
+      result.push(last);
+    }
+    return result;
+  }
+
+  
+const el=id=>document.getElementById(id), euro=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+function update(){
+const n=el('count').value.trim(),v=el('price').value.trim().replace(',','.'),p=+el('places').value;
+el('rows').innerHTML='';el('total').textContent='—';
+if(!/^\d+$/.test(n)||+n<1||!/^\d+(\.\d{1,2})?$/.test(v)||+v<=0){el('note').textContent='Saisis un nombre entier de joueurs et un buy-in positif, au centime près.';return}
+const pool=round(n*v);
+el('total').textContent=euro(pool);
+if(p>+n){el('note').textContent='Choisis au maximum autant de places que de joueurs.';return}
+const a=distribute(+n,p,pool,+v);
+el('rows').innerHTML=a.map(x=>'<li>'+(x.place===1?'1re':x.place+'e')+' place<b>'+euro(x.amount)+'</b></li>').join('');
+el('note').textContent=a.some((x,i)=>x.amount<=0||(i&&x.amount>a[i-1].amount))?'Les arrondis de 10 € ne conviennent pas à cette grille. Réduis le nombre de places payées.':'Une entrée par joueur, hors add-ons et re-buys. '+(p>1?'Gains arrondis par tranches de 10 €, avec ajustement du total.':'');
+}
+document.querySelector('form').oninput=update;update();
+
+const setup=el('setup'),button=el('install');
+setup.hidden=matchMedia('(display-mode: standalone)').matches||!!navigator.standalone;
+let promptEvent;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;button.hidden=false});
+button.onclick=async()=>{if(!promptEvent)return;const p=promptEvent;promptEvent=null;button.hidden=true;await p.prompt()};
+window.addEventListener('appinstalled',()=>setup.hidden=true);
+async function prepare(){
+try{
+ const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+ if(!reg.active)await new Promise((ok,fail)=>{
+ const worker=reg.installing||reg.waiting;
+ if(!worker)return fail();
+ function check(){if(worker.state==='activated')ok();if(worker.state==='redundant')fail()}
+ worker.addEventListener('statechange',check);check()
+ });
+ el('state').textContent='✓ Prêt hors ligne';
+}catch{el('state').textContent='Mode hors ligne indisponible'}
+}
+prepare();
+</script></html>
