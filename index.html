@@ -124,6 +124,38 @@
       .logo{width:58px;height:58px}
       .title h1{font-size:1.45rem}
     }
+  
+    body{background:radial-gradient(ellipse at top left,#12352e,transparent 55vh),#080f10;--line:#284039;--muted:#aec3ba}
+    .app .topbar,.app .card{background:#101d1c;border:1px solid var(--line);box-shadow:none;padding:12px;border-radius:16px;margin:10px 0}
+    .app .topbar{background:none;border:none;padding:0;gap:9px}
+    .app .logo{width:45px;height:45px}
+    #layout{margin-left:auto;background:#182a27;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px;width:auto;min-height:42px}
+    .tools{display:flex;gap:8px}.tools input{min-width:0;flex:1}
+    .app .balance{background:linear-gradient(115deg,#124d40,#10231f);border-color:#376453}
+    .app .summary{display:flex;flex-wrap:wrap;gap:4px}
+    .summary .stat{flex:1;background:none;border:0;padding:4px 0;min-width:0}
+    .stat:last-child{order:-1;flex-basis:100%;text-align:left;border-bottom:1px solid #ffffff29;padding:0 4px 10px}
+    .stat:last-child span{text-transform:uppercase;letter-spacing:2px}
+    .stat:last-child strong{font-size:2rem;line-height:1.1}
+    .stat:not(:last-child) strong{color:white}
+    .app .player{background:#0b1515}
+    .app .player button,.app .player summary{min-height:40px}
+    .bottom-actions button{flex:1}
+    body.desk{background:#0b101e;--line:#2c3954;--gold2:#94ccff;--muted:#b1bfda}
+    .desk .app{width:min(1120px,100%);display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+    .desk .app>*{grid-column:1/-1;margin:0}
+    .desk .card,.desk #layout{background:#141e31;border-radius:10px;padding:10px}
+    .desk .players{gap:0}
+    .desk .player{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+    .desk .btn-gold{background:#9cd4ff;color:#081529}
+    .desk .stat:last-child{display:flex;align-items:center;justify-content:space-between;padding:0 0 6px}
+    .desk .stat:last-child strong{font-size:1.35rem}
+    @media(min-width:850px){
+      .desk .app{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+      .desk .card:has(#unpaid){grid-column:1}.desk .card:has(#paid){grid-column:2}
+    }
+    @media(max-width:540px){.title p{display:none}.app .title h1{font-size:clamp(16px,5vw,23px)}.app .card{padding:9px}.app .logo{width:34px;height:34px}.app #layout{font-size:14px;padding:5px}}
+    .app [hidden]{display:none!important}
   </style>
 <script>window.KER_AUTO_CONFIG={"name":"Poklistered","id":"poklistered","keys":["poklistered-clean-v2","poklistered-player-directory-v1"],"metaKey":"ker-auto-meta-poklistered","recoveryKey":"ker-auto-recovery-poklistered"};window.KER_FIREBASE_CONFIG={"apiKey":"AIzaSyAXXcHGUUAt_PhGIIcfr3-BZj0W-hg1ZBE","authDomain":"kerbudget-test.firebaseapp.com","databaseURL":"https://kerbudget-test-default-rtdb.europe-west1.firebasedatabase.app","projectId":"kerbudget-test","storageBucket":"kerbudget-test.firebasestorage.app","messagingSenderId":"908799978812","appId":"1:908799978812:web:22559268d64f5a7f1b4239"};</script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="firebase-transport.js?v=1"></script><script src="cloud.js?v=2"></script></head>
 <body>
@@ -134,9 +166,20 @@
       <h1>Poklistered</h1>
       <p>Entrées, add-ons, re-buys et prizepool</p>
     </div>
-  </header>
+  <select id="layout" aria-label="Présentation"><option value="club">Club</option><option value="desk">Tableau</option></select></header>
+<section class="card balance">
+    <div class="summary">
+      <div class="stat"><span>Joueurs</span><strong id="sPlayers">0</strong></div>
+      <div class="stat"><span>Entrées</span><strong id="sEntries">0</strong></div>
+      <div class="stat" id="addonStat"><span>Add-ons</span><strong id="sAddons">0</strong></div>
+      <div class="stat" id="rebuyStat"><span>Re-buys</span><strong id="sRebuys">0</strong></div>
+      <div class="stat"><span>Prizepool</span><strong id="sTotal">0 €</strong></div>
+    </div>
+  </section>
+<div class="tools"><input type="search" id="lookup" aria-label="Rechercher un joueur" placeholder="Rechercher un joueur"><button class="btn" id="settings" aria-expanded="false" aria-controls="prefs">Réglages</button></div>
+<p id="missing" hidden>Aucun joueur trouvé</p>
 
-  <section class="card">
+  <section class="card" id="prefs" hidden>
     <h2>Réglages du tournoi</h2><details><summary>Compte et sauvegarde</summary><button type="button" class="btn" onclick="window.KerCloud.openSettings()">Consulter ma sauvegarde</button></details>
     <div class="feature-toggles">
       <button id="toggleAddon" class="btn feature-toggle" type="button" aria-pressed="true">Add-on activé</button>
@@ -158,15 +201,7 @@
     </div>
   </section>
 
-  <section class="card">
-    <div class="summary">
-      <div class="stat"><span>Joueurs</span><strong id="sPlayers">0</strong></div>
-      <div class="stat"><span>Entrées</span><strong id="sEntries">0</strong></div>
-      <div class="stat" id="addonStat"><span>Add-ons</span><strong id="sAddons">0</strong></div>
-      <div class="stat" id="rebuyStat"><span>Re-buys</span><strong id="sRebuys">0</strong></div>
-      <div class="stat"><span>Total</span><strong id="sTotal">0 €</strong></div>
-    </div>
-  </section>
+  
 
   <section class="card">
     <div class="section-head"><h2>Non payés</h2><span class="count" id="unpaidCount"></span></div>
@@ -192,7 +227,6 @@
     <div class="bottom-actions">
       <button id="newTournament" class="btn btn-gold">Nouveau tournoi</button>
       <button id="sms" class="btn">Partager le bilan</button>
-      <button id="deleteAll" class="btn btn-danger">Supprimer tous les joueurs</button>
     </div>
   </section>
 </div>
@@ -314,7 +348,7 @@
     if(!name) return toast("Entre un pseudo.");
     if(data.players.some(p=>p.pseudo.localeCompare(name,"fr",{sensitivity:"base"})===0)) return toast("Ce joueur existe déjà.");
     data.players.push({id:crypto.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2),pseudo:name,paid:false,addons:0,rebuys:0});
-    $("pseudo").value="";
+    $("pseudo").value="";$("lookup").value="";
     save(); saveDirectory(); render();
   }
 
@@ -343,6 +377,7 @@
 
   function playerCard(p){
     const row=document.createElement(p.paid?"details":"div");
+    row.dataset.playerId=p.id;
     row.className="player "+(p.paid?"paid":"unpaid");
     const heading=p.paid
       ? `<summary><div class="player-name">${escapeHtml(p.pseudo)}</div><div class="player-total">${euro(playerTotal(p))}</div></summary>`
@@ -444,7 +479,27 @@
       : "Une seule place payée : le premier reçoit tout le prizepool.";
   }
 
+  const fold=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  function filterRows(){
+    const query=fold($("lookup").value);
+    let matches=0;
+    document.querySelectorAll(".players .player").forEach(row=>{
+      row.hidden=!fold(row.querySelector(".player-name").textContent).includes(query);
+      if(!row.hidden) matches++;
+    });
+    $("missing").hidden=!query||matches>0;
+  }
+  $("lookup").oninput=filterRows;
+  $("settings").onclick=()=>{
+    $("prefs").hidden=!$("prefs").hidden;
+    $("settings").setAttribute("aria-expanded",String(!$("prefs").hidden));
+  };
+  $("layout").value=localStorage.getItem("pok-view")==="desk"?"desk":"club";
+  const setLayout=()=>document.body.classList.toggle("desk",$("layout").value==="desk");
+  setLayout();
+  $("layout").onchange=()=>{setLayout();localStorage.setItem("pok-view",$("layout").value)};
   function render(){
+    const expanded=new Set([...document.querySelectorAll("#paid details[open]")].map(el=>el.dataset.playerId));
     $("buyin").value=data.buyin;
     $("addonPrice").value=data.addonPrice;
     $("rebuyPrice").value=data.rebuyPrice;
@@ -472,6 +527,8 @@
     $("sEntries").textContent=paid.length;
     $("sAddons").textContent=addons;
     $("sRebuys").textContent=rebuys;
+    document.querySelectorAll("#paid details").forEach(el=>el.open=expanded.has(el.dataset.playerId));
+    filterRows();
     $("sTotal").textContent=euro(totalPrizepool());
     $("paidCount").textContent=paid.length+" joueur"+(paid.length>1?"s":"");
     $("unpaidCount").textContent=unpaid.length+" joueur"+(unpaid.length>1?"s":"");
@@ -506,12 +563,6 @@
     if(confirm("Conserver les pseudos et remettre les paiements, add-ons et re-buys à zéro ?")){
       data.players=data.players.map(p=>({...p,paid:false,addons:0,rebuys:0}));
       save();render();toast("Nouveau tournoi prêt.");
-    }
-  };
-
-  $("deleteAll").onclick=()=>{
-    if(confirm("Supprimer définitivement tous les joueurs ?")){
-      data.players=[];save();saveDirectory();render();
     }
   };
 
