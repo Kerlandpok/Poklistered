@@ -124,6 +124,29 @@
       .logo{width:58px;height:58px}
       .title h1{font-size:1.45rem}
     }
+  .app .balance{background:linear-gradient(115deg,#124d40,#10231f);border-color:#376453}
+    .app .summary{display:flex;flex-wrap:wrap;gap:4px}
+    .summary .stat{flex:1;background:none;border:0;padding:4px 0;min-width:0}
+    .stat:last-child{order:-1;flex-basis:100%;text-align:left;border-bottom:1px solid #ffffff29;padding:0 4px 10px}
+    .stat:last-child span{text-transform:uppercase;letter-spacing:2px}
+    .stat:last-child strong{font-size:2rem;line-height:1.1}
+    .stat:not(:last-child) strong{color:white}
+    
+    .balance .stat span{color:#c6ddd4}
+    .bottom-actions{margin-top:12px}.bottom-actions button{flex:1}
+    .sim{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);padding:11px}
+    .sim summary{cursor:pointer;font-weight:700;color:var(--gold2)}
+    .sim .settings{margin-top:12px;align-items:end}
+    .sim .settings>*{min-width:0}
+    .sim select{width:100%;padding-inline:6px}
+    #estimate{display:block;color:var(--gold2);margin-top:10px;font-weight:700}
+  
+    details.tournament-settings{padding-block:0}
+    .tournament-settings>summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer;list-style:none;color:var(--gold2);font-weight:700;font-size:1.08rem}
+    .tournament-settings>summary::-webkit-details-marker{display:none}
+    .tournament-settings>summary::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 5px 12px}
+    .tournament-settings[open]>summary::after{transform:rotate(225deg);margin-bottom:-5px}
+    details.tournament-settings[open]{padding-bottom:14px}
   </style>
 <script>window.KER_AUTO_CONFIG={"name":"Poklistered","id":"poklistered","keys":["poklistered-clean-v2","poklistered-player-directory-v1"],"metaKey":"ker-auto-meta-poklistered","recoveryKey":"ker-auto-recovery-poklistered"};window.KER_FIREBASE_CONFIG={"apiKey":"AIzaSyAXXcHGUUAt_PhGIIcfr3-BZj0W-hg1ZBE","authDomain":"kerbudget-test.firebaseapp.com","databaseURL":"https://kerbudget-test-default-rtdb.europe-west1.firebasedatabase.app","projectId":"kerbudget-test","storageBucket":"kerbudget-test.firebasestorage.app","messagingSenderId":"908799978812","appId":"1:908799978812:web:22559268d64f5a7f1b4239"};</script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="firebase-transport.js?v=1"></script><script src="cloud.js?v=2"></script></head>
 <body>
@@ -136,8 +159,9 @@
     </div>
   </header>
 
-  <section class="card">
-    <h2>Réglages du tournoi</h2><details><summary>Compte et sauvegarde</summary><button type="button" class="btn" onclick="window.KerCloud.openSettings()">Consulter ma sauvegarde</button></details>
+  <details class="card tournament-settings">
+    <summary>Réglages du tournoi</summary>
+    <details><summary>Compte et sauvegarde</summary><button type="button" class="btn" onclick="window.KerCloud.openSettings()">Consulter ma sauvegarde</button></details>
     <div class="feature-toggles">
       <button id="toggleAddon" class="btn feature-toggle" type="button" aria-pressed="true">Add-on activé</button>
       <button id="toggleRebuy" class="btn feature-toggle" type="button" aria-pressed="true">Re-buy activé</button>
@@ -148,7 +172,22 @@
       <div id="rebuySetting"><label for="rebuyPrice">Re-buy</label><input id="rebuyPrice" type="number" min="0" step=".01" inputmode="decimal"></div>
     </div>
     <div class="setting-note">Les montants s’appliquent automatiquement à tous les joueurs.</div>
-  </section>
+    <div class="bottom-actions">
+      <button id="newTournament" class="btn btn-gold">Nouveau tournoi</button>
+      <button id="sms" class="btn">Partager le bilan</button>
+    </div>
+    <details class="sim">
+      <summary>Simuler la répartition du prizepool</summary>
+      <div class="rules">Une entrée par joueur, hors add-ons et re-buys. Cette simulation ne modifie pas le tournoi.</div>
+      <div class="settings">
+        <div><label for="simCount">Joueurs</label><input id="simCount" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex. 20"></div>
+        <div><label for="simPrice">Buy-in (€)</label><input id="simPrice" type="number" min="0" step=".01" inputmode="decimal"></div>
+        <div><label for="simPlaces">Places payées</label><select id="simPlaces"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></div>
+      </div>
+      <output id="estimate" aria-live="polite"></output>
+      <div class="prizes" id="simPrizes"></div>
+    </details>
+  </details>
 
   <section class="card">
     <h2>Ajouter un joueur</h2>
@@ -158,13 +197,13 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card balance">
     <div class="summary">
       <div class="stat"><span>Joueurs</span><strong id="sPlayers">0</strong></div>
       <div class="stat"><span>Entrées</span><strong id="sEntries">0</strong></div>
       <div class="stat" id="addonStat"><span>Add-ons</span><strong id="sAddons">0</strong></div>
       <div class="stat" id="rebuyStat"><span>Re-buys</span><strong id="sRebuys">0</strong></div>
-      <div class="stat"><span>Total</span><strong id="sTotal">0 €</strong></div>
+      <div class="stat"><span>Prizepool</span><strong id="sTotal">0 €</strong></div>
     </div>
   </section>
 
@@ -188,13 +227,7 @@
     <div class="rules" id="prizeRule"></div>
   </section>
 
-  <section class="card">
-    <div class="bottom-actions">
-      <button id="newTournament" class="btn btn-gold">Nouveau tournoi</button>
-      <button id="sms" class="btn">Partager le bilan</button>
-      <button id="deleteAll" class="btn btn-danger">Supprimer tous les joueurs</button>
-    </div>
-  </section>
+
 </div>
 <div class="toast" id="toast"></div>
 
@@ -365,9 +398,11 @@
   }
 
   function prizeDistribution(){
-    const paidCount=data.players.filter(p=>p.paid).length;
-    const places=Math.min(6,Math.max(1,data.paidPlaces),Math.max(1,paidCount));
-    const pool=totalPrizepool();
+    return distribute(data.players.filter(p=>p.paid).length,data.paidPlaces,totalPrizepool(),data.buyin);
+  }
+
+  function distribute(paidCount,requested,pool,buyin){
+    const places=Math.min(6,Math.max(1,requested),Math.max(1,paidCount));
     if(pool<=0) return [];
     if(places===1) return [{place:1,amount:round(pool)}];
 
@@ -378,7 +413,7 @@
       5:[40,30,20,10],
       6:[35,25,20,15,5]
     }[places];
-    const lastRefund=places>=3?Math.min(data.buyin,pool):0;
+    const lastRefund=places>=3?Math.min(buyin,pool):0;
     const amountToShare=round(pool-lastRefund);
     const weightSum=weights.reduce((sum,value)=>sum+value,0);
     const raw=weights.map(weight=>amountToShare*weight/weightSum);
@@ -509,12 +544,6 @@
     }
   };
 
-  $("deleteAll").onclick=()=>{
-    if(confirm("Supprimer définitivement tous les joueurs ?")){
-      data.players=[];save();saveDirectory();render();
-    }
-  };
-
   $("sms").onclick=()=>{
     const paid=data.players.filter(p=>p.paid).sort((a,b)=>a.pseudo.localeCompare(b.pseudo,"fr"));
     const prizes=prizeDistribution();
@@ -531,6 +560,33 @@
   };
 
   load();render();
+  function simulate(){
+    const n=$("simCount").valueAsNumber, price=$("simPrice").valueAsNumber;
+    const places=Number($("simPlaces").value);
+    const out=$("estimate"), box=$("simPrizes");
+    box.replaceChildren();
+    if(!Number.isSafeInteger(n)||n<1){out.textContent="Indique un nombre entier de joueurs supérieur à zéro.";return}
+    if(!$("simPrice").validity.valid||!Number.isFinite(price)||!Number.isSafeInteger(Math.round(n*price*100))){
+      out.textContent="Vérifie le montant du buy-in.";return
+    }
+    const pool=round(n*price);
+    out.textContent="Prizepool simulé · "+euro(pool);
+    if(!pool)return;
+    const rows=distribute(n,places,pool,price);
+    if(places>n)out.textContent+=" · "+n+" place"+(n>1?"s":"");
+    for(const x of rows){
+      const row=document.createElement("div");
+      row.className="prize";
+      row.innerHTML='<span>'+(x.place===1?'1re':x.place+'e')+' place</span><strong>'+euro(x.amount)+'</strong>';
+      box.appendChild(row);
+    }
+  }
+  $("simPrice").value=data.buyin;
+  $("simPlaces").value=data.paidPlaces;
+  for(const id of ["simCount","simPrice","simPlaces"])$(id).addEventListener("input",simulate);
+  $("buyin").addEventListener("change",()=>{
+    if(!$("simCount").value){$("simPrice").value=data.buyin;simulate()}
+  });
 
   if("serviceWorker" in navigator){
     window.addEventListener("ker-app-ready",()=>navigator.serviceWorker.register("./service-worker.js",{scope:"./"}).then(r=>r.update()).catch(console.error));
